@@ -45,6 +45,35 @@
 
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  // ── Tema ────────────────────────────────────────────────────────────
+  // El campo se escribe pixel a pixel en un búfer opaco, así que el fondo
+  // no lo pone el CSS: hay que pintarlo aquí. Se lee del propio token
+  // --marfil para no tener dos fuentes de verdad; si el tema cambia, esto
+  // le sigue solo.
+  //
+  // Los colores de los puntos no dependen del tema: ver el comentario en
+  // el bucle de dibujado.
+  const raiz = document.documentElement;
+  const temaOscuro = raiz.getAttribute('data-tema') === 'oscuro';
+  function leerColor(token, porDefecto) {
+    const v = getComputedStyle(raiz).getPropertyValue(token).trim();
+    const m = /^#([0-9a-f]{6})$/i.exec(v);
+    if (!m) return porDefecto;
+    const n = parseInt(m[1], 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  const FONDO = temaOscuro ? leerColor('--marfil', [11, 18, 32]) : [255, 255, 255];
+  const [FR, FG, FB] = FONDO;
+
+  // Un solo píxel de fondo empaquetado, para rellenar el búfer de golpe.
+  // El orden de bytes depende del endianness de la máquina, así que se
+  // comprueba en vez de asumirlo.
+  const pruebaEndian = new Uint8Array(new Uint32Array([0x0a0b0c0d]).buffer);
+  const littleEndian = pruebaEndian[0] === 0x0d;
+  const FONDO_U32 = littleEndian
+    ? ((255 << 24) | (FB << 16) | (FG << 8) | FR) >>> 0
+    : ((FR << 24) | (FG << 16) | (FB << 8) | 255) >>> 0;
+
   // Coliseo builds on the right (text stays left); Metropolis mirrors to
   // the left (text slides right); Castillo builds centered, covering
   // almost the entire hero (text moves to the middle). Anything not
@@ -229,6 +258,7 @@
   let width = 0, height = 0, dpr = 1;
   let imgData = null;
   let buf = null;
+  let buf32 = null; // misma memoria que buf, vista de 32 bits para rellenar el fondo de una pasada
   let dw = 0, dh = 0;
   let lastShapeIdx = -1;
   let cachedLayout = { cx: 0, cy: 0, scale: 1 };
@@ -267,6 +297,7 @@
     canvas.style.height = height + 'px';
     imgData = ctx.createImageData(dw, dh);
     buf = imgData.data;
+    buf32 = new Uint32Array(buf.buffer);
     needsLayoutRefresh = true;
   }
   resize();
@@ -338,7 +369,7 @@
     const { points, colors, order, totalPts } = shape;
     const { depth, phase, speed, wobble, size, isGlow, buildDelay, fallDelay, twinkle, edge } = shape;
 
-    buf.fill(255); // reset the whole buffer to opaque white
+    buf32.fill(FONDO_U32); // reset the whole buffer to the opaque theme background
 
     for (let k = 0; k < totalPts; k++) {
       const i = order[k];
@@ -417,6 +448,15 @@
       const py = (y * dpr) | 0;
       if (px < 0 || px >= dw || py < 0 || py >= dh) continue;
 
+      // El color del punto NO se toca en ningún tema. Los 181.543 puntos ya
+      // llevan el RGB real muestreado de la referencia, que es arena dorada
+      // (mediana rgb(206,173,128)) con el rango tonal completo. Sobre blanco
+      // ese dorado da 2,12:1 y el campo se lee como una bruma delicada; sobre
+      // el fondo oscuro da 8,84:1 y se lee con mucha más fuerza. O sea que el
+      // tema oscuro le sienta mejor sin retocarle un solo color.
+      // (Hubo aquí una inversión tonal, pensando que los puntos eran piedra
+      // oscura sobre papel. Eran justo lo contrario: invertirlos producía un
+      // negativo del monumento. Solo cambia el fondo.)
       let r = colors[i * 3], g = colors[i * 3 + 1], b = colors[i * 3 + 2];
       if (isGlow[i]) {
         const bright = reduceMotion ? 0.85 : 0.6 + 0.4 * Math.sin(time * 2.2 + twinkle[i]);
@@ -425,12 +465,12 @@
         g = g + (255 - g) * boost;
         b = b + (255 - b) * boost;
       }
-      // blend toward the white background by (1 - opacity) — direct pixel
-      // writes don't get automatic alpha compositing, so the fade has to
-      // be baked into the written colour itself.
-      const fr = 255 + (r - 255) * opacity;
-      const fg = 255 + (g - 255) * opacity;
-      const fb = 255 + (b - 255) * opacity;
+      // blend toward the background by (1 - opacity) — direct pixel writes
+      // don't get automatic alpha compositing, so the fade has to be baked
+      // into the written colour itself.
+      const fr = FR + (r - FR) * opacity;
+      const fg = FG + (g - FG) * opacity;
+      const fb = FB + (b - FB) * opacity;
 
       const rad = size[i] > 1.8 ? 1 : 0; // most points are a single device
                                           // pixel; only the largest few get
