@@ -940,39 +940,76 @@ footer{ background:var(--white); padding:14px var(--gutter); display:flex; align
    con el mismo alfa se ve mucho más, y tapaba en vez de insinuar. */
 :root[data-tema="oscuro"] { --glass-rgb: 246,243,236; }
 
+/* Lo que hace que algo parezca cristal no es la opacidad: es que la luz se
+   comporte como si atravesara un cuerpo. Tres cosas a la vez.
+   El FILO ESPECULAR, que es lo que más pesa: una línea clarísima en el borde
+   de arriba, donde el cristal recoge la luz, y una sombra en el de abajo.
+   Sin eso, un fondo translúcido es solo un velo.
+   El REALCE DE LUZ del fondo, con brightness(): el cristal transmite más luz
+   de la que hay detrás. Se usa brightness y no saturate a propósito —
+   saturate era justo lo que ponía el azul eléctrico, porque detrás hay
+   marino y le doblaba la saturación; brightness sube el brillo sin tocar el
+   tono. Queda algo de saturate, muy poco, para que no se apague del todo.
+   Y un DEGRADADO propio, más denso arriba que abajo, que es lo que da la
+   sensación de volumen y de que el cristal tiene grosor. */
 :root[data-tema="oscuro"] #nav{
-  border-color:rgba(var(--glass-rgb),0.10);
-  background:rgba(var(--glass-rgb),0.03);
-  backdrop-filter:blur(28px) saturate(105%);
-  -webkit-backdrop-filter:blur(28px) saturate(105%);
+  border-color:rgba(var(--glass-rgb),0.16);
+  background:linear-gradient(to bottom,
+    rgba(var(--glass-rgb),0.11) 0%,
+    rgba(var(--glass-rgb),0.05) 45%,
+    rgba(var(--glass-rgb),0.03) 100%);
+  backdrop-filter:blur(30px) saturate(112%) brightness(1.5);
+  -webkit-backdrop-filter:blur(30px) saturate(112%) brightness(1.5);
   box-shadow:
-    inset 0 1px 0 rgba(var(--glass-rgb),0.10),
-    inset 0 -1px 0 rgba(var(--glass-rgb),0.03),
-    0 1px 1px rgba(0,0,0,0.22),
-    0 14px 34px rgba(0,0,0,0.34);
+    inset 0 1px 0 rgba(var(--glass-rgb),0.38),
+    inset 0 0 0 1px rgba(var(--glass-rgb),0.04),
+    inset 0 -1px 0 rgba(0,0,0,0.35),
+    0 1px 1px rgba(0,0,0,0.25),
+    0 16px 40px rgba(0,0,0,0.45);
 }
 :root[data-tema="oscuro"] #nav.scrolled{
-  background:rgba(var(--glass-rgb),0.06);
-  border-color:rgba(var(--glass-rgb),0.16);
+  border-color:rgba(var(--glass-rgb),0.22);
+  background:linear-gradient(to bottom,
+    rgba(var(--glass-rgb),0.16) 0%,
+    rgba(var(--glass-rgb),0.07) 45%,
+    rgba(var(--glass-rgb),0.04) 100%);
+  backdrop-filter:blur(34px) saturate(115%) brightness(1.65);
+  -webkit-backdrop-filter:blur(34px) saturate(115%) brightness(1.65);
   box-shadow:
-    inset 0 1px 0 rgba(var(--glass-rgb),0.16),
-    inset 0 -1px 0 rgba(var(--glass-rgb),0.05),
-    0 1px 1px rgba(0,0,0,0.28),
-    0 18px 40px rgba(0,0,0,0.42);
+    inset 0 1px 0 rgba(var(--glass-rgb),0.5),
+    inset 0 0 0 1px rgba(var(--glass-rgb),0.05),
+    inset 0 -1px 0 rgba(0,0,0,0.4),
+    0 1px 1px rgba(0,0,0,0.3),
+    0 20px 46px rgba(0,0,0,0.55);
 }
 
 /* El botón fantasma es el otro cristal de la página. En oscuro su relleno
    salía de --beige-rgb, que aquí es el marino del fondo: un charco azul
    turbio. Pasa a beige apenas insinuado. */
+/* El botón fantasma es el otro cristal de la página: mismo tratamiento en
+   pequeño, con su filo especular arriba. */
 :root[data-tema="oscuro"] .btn-outline{
-  background:rgba(var(--glass-rgb),0.03);
-  border-color:rgba(var(--glass-rgb),0.28);
+  background:linear-gradient(to bottom,
+    rgba(var(--glass-rgb),0.12) 0%,
+    rgba(var(--glass-rgb),0.04) 100%);
+  border-color:rgba(var(--glass-rgb),0.24);
   color:var(--ink);
+  backdrop-filter:blur(14px) saturate(112%) brightness(1.45);
+  -webkit-backdrop-filter:blur(14px) saturate(112%) brightness(1.45);
+  box-shadow:
+    inset 0 1px 0 rgba(var(--glass-rgb),0.30),
+    inset 0 -1px 0 rgba(0,0,0,0.30),
+    0 6px 18px rgba(0,0,0,0.35);
 }
 :root[data-tema="oscuro"] .btn-outline:hover{
-  background:rgba(var(--glass-rgb),0.10);
-  border-color:rgba(var(--glass-rgb),0.5);
-  box-shadow:0 10px 24px rgba(0,0,0,0.4);
+  background:linear-gradient(to bottom,
+    rgba(var(--glass-rgb),0.20) 0%,
+    rgba(var(--glass-rgb),0.08) 100%);
+  border-color:rgba(var(--glass-rgb),0.4);
+  box-shadow:
+    inset 0 1px 0 rgba(var(--glass-rgb),0.45),
+    inset 0 -1px 0 rgba(0,0,0,0.3),
+    0 12px 28px rgba(0,0,0,0.45);
 }
 
 /* El texto del botón deshabilitado salía de --glow-rgb (marino en oscuro):

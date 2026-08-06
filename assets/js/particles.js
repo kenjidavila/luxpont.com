@@ -74,6 +74,19 @@
   // marca: sigue habiendo relieve entre los puntos, sin el pico blanco.
   const DESTELLO = temaOscuro ? [246, 243, 236] : [255, 255, 255];
 
+  // Techo de crema. El árbol de navidad no lo causaba el destello: 27.911 de
+  // los 181.543 puntos (el 15,4%) ya vienen casi blancos en el propio dato,
+  // porque son el papel de la referencia. Sobre papel son invisibles —se
+  // funden con el fondo—, pero sobre oscuro cada uno es un faro.
+  // Así que en oscuro todo el campo pasa por dos correcciones: se le pone
+  // techo de crema (ningún punto puede llegar al blanco puro, el máximo queda
+  // en un gris cálido) y se atenúa un 20%, porque el dorado sobre oscuro ya
+  // da 8,84:1 y no necesita ir a plena potencia para leerse.
+  const TECHO_R = temaOscuro ? DESTELLO[0] / 255 : 1;
+  const TECHO_G = temaOscuro ? DESTELLO[1] / 255 : 1;
+  const TECHO_B = temaOscuro ? DESTELLO[2] / 255 : 1;
+  const ATENUA = temaOscuro ? 0.80 : 1;
+
   // Un solo píxel de fondo empaquetado, para rellenar el búfer de golpe.
   // El orden de bytes depende del endianness de la máquina, así que se
   // comprueba en vez de asumirlo.
@@ -468,8 +481,17 @@
       // negativo del monumento. Solo cambia el fondo.)
       let r = colors[i * 3], g = colors[i * 3 + 1], b = colors[i * 3 + 2];
       if (isGlow[i]) {
-        const bright = reduceMotion ? 0.85 : 0.6 + 0.4 * Math.sin(time * 2.2 + twinkle[i]);
-        const boost = bright * 0.6;
+        // El parpadeo también baja en oscuro. Sobre papel puede oscilar
+        // ampliamente porque el destello apenas se separa del fondo; sobre
+        // oscuro esa misma oscilación es un guiño, y con miles de puntos
+        // guiñando a destiempo el campo entero titila. Aquí el destello
+        // respira en vez de guiñar.
+        const bright = reduceMotion
+          ? 0.85
+          : temaOscuro
+            ? 0.80 + 0.10 * Math.sin(time * 1.1 + twinkle[i])
+            : 0.6 + 0.4 * Math.sin(time * 2.2 + twinkle[i]);
+        const boost = bright * (temaOscuro ? 0.30 : 0.6);
         r = r + (DESTELLO[0] - r) * boost;
         g = g + (DESTELLO[1] - g) * boost;
         b = b + (DESTELLO[2] - b) * boost;
@@ -477,9 +499,10 @@
       // blend toward the background by (1 - opacity) — direct pixel writes
       // don't get automatic alpha compositing, so the fade has to be baked
       // into the written colour itself.
-      const fr = FR + (r - FR) * opacity;
-      const fg = FG + (g - FG) * opacity;
-      const fb = FB + (b - FB) * opacity;
+      // Techo de crema y atenuación (en claro los factores son 1: no-op).
+      const fr = FR + (r * TECHO_R - FR) * opacity * ATENUA;
+      const fg = FG + (g * TECHO_G - FG) * opacity * ATENUA;
+      const fb = FB + (b * TECHO_B - FB) * opacity * ATENUA;
 
       const rad = size[i] > 1.8 ? 1 : 0; // most points are a single device
                                           // pixel; only the largest few get
