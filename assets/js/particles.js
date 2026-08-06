@@ -65,6 +65,15 @@
   const FONDO = temaOscuro ? leerColor('--marfil', [11, 18, 32]) : [255, 255, 255];
   const [FR, FG, FB] = FONDO;
 
+  // Hacia dónde se empuja el punto que destella. Sobre papel, hacia el blanco
+  // del propio fondo: el destello es simplemente un punto que se disuelve en
+  // la página, y no llama la atención. Sobre fondo oscuro ese mismo blanco
+  // puro se convierte en el punto más brillante de toda la pantalla, y como
+  // además parpadea con un seno, el campo entero se lee como un árbol de
+  // navidad. Así que en oscuro el destello sube solo hasta el beige de la
+  // marca: sigue habiendo relieve entre los puntos, sin el pico blanco.
+  const DESTELLO = temaOscuro ? [246, 243, 236] : [255, 255, 255];
+
   // Un solo píxel de fondo empaquetado, para rellenar el búfer de golpe.
   // El orden de bytes depende del endianness de la máquina, así que se
   // comprueba en vez de asumirlo.
@@ -461,9 +470,9 @@
       if (isGlow[i]) {
         const bright = reduceMotion ? 0.85 : 0.6 + 0.4 * Math.sin(time * 2.2 + twinkle[i]);
         const boost = bright * 0.6;
-        r = r + (255 - r) * boost;
-        g = g + (255 - g) * boost;
-        b = b + (255 - b) * boost;
+        r = r + (DESTELLO[0] - r) * boost;
+        g = g + (DESTELLO[1] - g) * boost;
+        b = b + (DESTELLO[2] - b) * boost;
       }
       // blend toward the background by (1 - opacity) — direct pixel writes
       // don't get automatic alpha compositing, so the fade has to be baked
